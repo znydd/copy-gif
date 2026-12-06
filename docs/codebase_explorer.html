@@ -1,0 +1,2103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Copy Gif — Codebase Call-Tree &amp; Contract Explorer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Google+Sans+Code:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-sans: "Google Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "Google Sans Code", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+      --canvas-bg: #0b0f17;
+      --canvas-dot: #1d2638;
+      --surface: #111723;
+      --surface-elev: #161e2e;
+      --surface-subtle: #131a28;
+      --border: #232f46;
+      --border-strong: #324261;
+      --text: #eef3fb;
+      --text-muted: #93a3bf;
+      --text-dim: #6f809d;
+
+      --wire: #2d3c57;
+      --wire-active: #6fa3ff;
+      --edge-pill-bg: #151e30;
+      --edge-pill-border: #2b3a56;
+      --edge-pill-text: #b7c6e0;
+
+      /* Semantic node accents (Dark) */
+      --root-accent: #8b7cf8;
+      --root-fill: #171530;
+      --root-border: #4c4393;
+      --root-badge-bg: rgba(139, 124, 248, 0.16);
+
+      --init-accent: #e89b2d;
+      --init-fill: #241b12;
+      --init-border: #7d541a;
+      --init-badge-bg: rgba(232, 155, 45, 0.16);
+
+      --flow-accent: #4c8df6;
+      --flow-fill: #121d31;
+      --flow-border: #2b5494;
+      --flow-badge-bg: rgba(76, 141, 246, 0.16);
+
+      --leaf-accent: #22b886;
+      --leaf-fill: #102420;
+      --leaf-border: #1d6b52;
+      --leaf-badge-bg: rgba(34, 184, 134, 0.16);
+
+      /* Syntax tokens (Dark) */
+      --syn-param: #f3b14b;
+      --syn-type: #6da7ff;
+      --syn-value: #3ad19e;
+
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 8px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    body.light {
+      --canvas-bg: #f6f8fc;
+      --canvas-dot: #d6dfee;
+      --surface: #ffffff;
+      --surface-elev: #f9fbff;
+      --surface-subtle: #f1f5fb;
+      --border: #dbe3f0;
+      --border-strong: #bac7de;
+      --text: #101828;
+      --text-muted: #4b5a73;
+      --text-dim: #6f7f99;
+
+      --wire: #b9c6dc;
+      --wire-active: #2f6fe4;
+      --edge-pill-bg: #ffffff;
+      --edge-pill-border: #cfd9eb;
+      --edge-pill-text: #465772;
+
+      /* Semantic node accents (Light) */
+      --root-accent: #6d5ce7;
+      --root-fill: #f5f3ff;
+      --root-border: #c4b8fb;
+      --root-badge-bg: rgba(109, 92, 231, 0.12);
+
+      --init-accent: #d98218;
+      --init-fill: #fff8ee;
+      --init-border: #f2c88b;
+      --init-badge-bg: rgba(217, 130, 24, 0.12);
+
+      --flow-accent: #2f6fe4;
+      --flow-fill: #f1f6ff;
+      --flow-border: #adc9fb;
+      --flow-badge-bg: rgba(47, 111, 228, 0.12);
+
+      --leaf-accent: #0f9b6c;
+      --leaf-fill: #eefbf6;
+      --leaf-border: #97e0c6;
+      --leaf-badge-bg: rgba(15, 155, 108, 0.12);
+
+      /* Syntax tokens (Light) */
+      --syn-param: #b8620b;
+      --syn-type: #235cc9;
+      --syn-value: #0b845b;
+
+      --shadow-sm: 0 2px 8px rgba(16, 24, 40, 0.07);
+      --shadow-md: 0 8px 24px rgba(16, 24, 40, 0.10);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--font-sans);
+      background: var(--canvas-bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button {
+      font-family: var(--font-sans);
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-elev);
+      color: var(--text);
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 6px 11px;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    button:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-subtle);
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Top Bar */
+    .topbar {
+      height: 54px;
+      flex: 0 0 54px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 16px;
+      padding: 0 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      background: linear-gradient(135deg, var(--root-accent), var(--flow-accent));
+      box-shadow: 0 0 0 3px var(--root-badge-bg);
+    }
+
+    .brand-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+    }
+
+    .tabs-wrap {
+      display: flex;
+      justify-content: center;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .tabs-wrap::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tabs {
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .tab-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 5px 11px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+      background: transparent;
+      border-color: transparent;
+    }
+
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .tab-tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: var(--root-badge-bg);
+      color: var(--root-accent);
+      font-weight: 600;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    /* Collapsible Overview Strip */
+    .overview {
+      background: var(--surface-elev);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 0 0 auto;
+    }
+
+    .overview.hidden {
+      display: none;
+    }
+
+    .overview-goal {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .goal-pill {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--flow-badge-bg);
+      color: var(--flow-accent);
+      border: 1px solid var(--flow-border);
+      flex: 0 0 auto;
+    }
+
+    .overview-steps {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .step-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      color: var(--text);
+    }
+
+    .step-num {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--flow-accent);
+    }
+
+    .step-arrow {
+      color: var(--text-dim);
+      font-weight: 600;
+      user-select: none;
+    }
+
+    /* Main Split Workspace */
+    .workspace {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 430px;
+    }
+
+    /* Canvas Panel */
+    .canvas-pane {
+      position: relative;
+      overflow: hidden;
+      background-color: var(--canvas-bg);
+      background-image: radial-gradient(var(--canvas-dot) 1.2px, transparent 1.2px);
+      background-size: 22px 22px;
+      cursor: grab;
+      user-select: none;
+    }
+
+    .canvas-pane.dragging {
+      cursor: grabbing;
+    }
+
+    #treeSvg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #treeSvg text {
+      font-family: var(--font-sans);
+    }
+
+    #treeSvg text.mono {
+      font-family: var(--font-mono);
+    }
+
+    .legend {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      z-index: 5;
+      pointer-events: auto;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 500;
+    }
+
+    .legend-swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
+    }
+
+    .toolbar {
+      position: absolute;
+      bottom: 16px;
+      left: 16px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px;
+      border-radius: 11px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-md);
+      z-index: 5;
+    }
+
+    .toolbar button {
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+
+    .toolbar .zoom-btn {
+      width: 28px;
+      padding: 5px 0;
+      font-family: var(--font-mono);
+      font-weight: 700;
+    }
+
+    .zoom-readout {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      min-width: 42px;
+      text-align: center;
+    }
+
+    /* Inspector Drawer */
+    .inspector {
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 18px;
+      gap: 15px;
+    }
+
+    .insp-header {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .insp-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .kind-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .kind-ROOT { background: var(--root-badge-bg); color: var(--root-accent); border: 1px solid var(--root-border); }
+    .kind-INIT { background: var(--init-badge-bg); color: var(--init-accent); border: 1px solid var(--init-border); }
+    .kind-FLOW { background: var(--flow-badge-bg); color: var(--flow-accent); border: 1px solid var(--flow-border); }
+    .kind-LEAF { background: var(--leaf-badge-bg); color: var(--leaf-accent); border: 1px solid var(--leaf-border); }
+
+    .copy-ref-btn {
+      font-size: 11.5px;
+      padding: 4px 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .copy-ref-btn.copied {
+      border-color: var(--leaf-accent);
+      color: var(--leaf-accent);
+    }
+
+    .insp-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      word-break: break-word;
+    }
+
+    .file-pill {
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 7px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .file-pill strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-dim);
+    }
+
+    .callout {
+      background: var(--surface-elev);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--text);
+    }
+
+    .callout code,
+    .does-list code {
+      font-family: var(--font-mono);
+      font-size: 11.8px;
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .jump-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 7px;
+      font-size: 11.8px;
+      font-weight: 500;
+      background: var(--surface-elev);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .jump-chip:hover {
+      border-color: var(--flow-accent);
+      color: var(--flow-accent);
+    }
+
+    .jump-chip .chip-id {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+
+    .empty-note {
+      font-size: 12px;
+      color: var(--text-dim);
+      font-style: italic;
+    }
+
+    /* I/O Contract Boxes */
+    .io-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .io-box {
+      background: var(--surface-elev);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .io-box-head {
+      padding: 5px 11px;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .io-pre {
+      margin: 0;
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 11.8px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--text);
+    }
+
+    .syn-param { color: var(--syn-param); font-weight: 700; }
+    .syn-type { color: var(--syn-type); font-weight: 500; }
+    .syn-value { color: var(--syn-value); font-weight: 600; }
+
+    /* Ordered Work Steps */
+    .does-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .does-item {
+      display: grid;
+      grid-template-columns: 22px 1fr;
+      gap: 9px;
+      align-items: start;
+      padding: 9px 11px;
+      border-radius: 9px;
+      background: var(--surface-elev);
+      border: 1px solid var(--border);
+      font-size: 12.8px;
+      line-height: 1.5;
+    }
+
+    .does-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .inline-ref {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 1px 7px;
+      margin: 0 2px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 11.2px;
+      font-weight: 600;
+      vertical-align: baseline;
+      cursor: pointer;
+      transition: filter 0.12s ease, transform 0.12s ease;
+    }
+
+    .inline-ref:hover {
+      filter: brightness(1.12);
+    }
+
+    .inline-ref-ROOT { background: var(--root-badge-bg); color: var(--root-accent); border: 1px solid var(--root-border); }
+    .inline-ref-INIT { background: var(--init-badge-bg); color: var(--init-accent); border: 1px solid var(--init-border); }
+    .inline-ref-FLOW { background: var(--flow-badge-bg); color: var(--flow-accent); border: 1px solid var(--flow-border); }
+    .inline-ref-LEAF { background: var(--leaf-badge-bg); color: var(--leaf-accent); border: 1px solid var(--leaf-border); }
+
+    /* SVG Node Interactions */
+    .node-group {
+      cursor: pointer;
+    }
+
+    .node-toggle {
+      cursor: pointer;
+    }
+
+    .node-toggle:hover circle {
+      stroke-width: 1.8;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span class="brand-title">Copy Gif</span>
+        <span class="brand-sub">v0.2.1 · MV3</span>
+      </div>
+
+      <div class="tabs-wrap">
+        <nav class="tabs" id="rootTabs" aria-label="Entry Points"></nav>
+      </div>
+
+      <div class="top-actions">
+        <button id="toggleOverviewBtn" type="button">Hide Overview</button>
+        <button id="toggleThemeBtn" type="button">Light Mode</button>
+      </div>
+    </header>
+
+    <section class="overview" id="overviewStrip">
+      <div class="overview-goal">
+        <span class="goal-pill">Goal</span>
+        <span id="overviewGoalText"></span>
+      </div>
+      <div class="overview-steps" id="overviewSteps"></div>
+    </section>
+
+    <main class="workspace">
+      <div class="canvas-pane" id="canvasPane">
+        <div class="legend" aria-label="Node Types">
+          <span class="legend-item"><span class="legend-swatch" style="background: var(--root-accent)"></span>ROOT</span>
+          <span class="legend-item"><span class="legend-swatch" style="background: var(--init-accent)"></span>INIT</span>
+          <span class="legend-item"><span class="legend-swatch" style="background: var(--flow-accent)"></span>FLOW</span>
+          <span class="legend-item"><span class="legend-swatch" style="background: var(--leaf-accent)"></span>LEAF</span>
+        </div>
+
+        <svg id="treeSvg" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1.2 L 8.5 5 L 0 8.8 z" fill="var(--wire)"></path>
+            </marker>
+            <marker id="arrowActive" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1.2 L 8.5 5 L 0 8.8 z" fill="var(--wire-active)"></path>
+            </marker>
+          </defs>
+          <g id="viewport">
+            <g id="edgesLayer"></g>
+            <g id="nodesLayer"></g>
+          </g>
+        </svg>
+
+        <div class="toolbar">
+          <button class="zoom-btn" id="zoomOutBtn" type="button" title="Zoom Out">−</button>
+          <span class="zoom-readout" id="zoomReadout">100%</span>
+          <button class="zoom-btn" id="zoomInBtn" type="button" title="Zoom In">+</button>
+          <button id="fitViewBtn" type="button">Fit View</button>
+          <button id="expandAllBtn" type="button">Expand All</button>
+          <button id="collapseAllBtn" type="button">Collapse</button>
+        </div>
+      </div>
+
+      <aside class="inspector" id="inspector" aria-label="Node Contract Inspector"></aside>
+    </main>
+  </div>
+
+  <script>
+    const NODE_W = 264;
+    const NODE_H = 82;
+    const H_GAP = 28;
+    const V_GAP = 70;
+
+    const NODES = {
+      "C-1": {
+        id: "C-1",
+        name: "handleContextMenuClick()",
+        short: "Right-click menu orchestrator",
+        file: "src/background.js",
+        lines: "L33-L45",
+        kind: "ROOT",
+        plain: "Runs whenever the user right-clicks a GIF image or card link and chooses 'Download gif'. It resolves the real media URL and kicks off the download.",
+        does: [
+          "Checks `info.menuItemId === 'downloadGif'` and exits early if another menu item fired.",
+          "Calls [[R-1]] with `info`, `tab?.id`, and the on-demand DOM lookup callback `lookupCardUrlInPage` to obtain the best real GIF URL.",
+          "If no valid downloadable URL is found, calls [[DL-4]] with `'error'` so the user sees a brief red `!` badge and returns early.",
+          "Otherwise calls [[DL-1]] to save the GIF to the Downloads folder and arm MV3-safe auto-reveal."
+        ],
+        inputs: [
+          "info: OnClickData { menuItemId: 'downloadGif', frameId: 0,",
+          "  linkUrl: 'https://www.google.com/imgres?imgurl=https%3A%2F%2Fmedia.tenor.com%2Fcat.gif',",
+          "  srcUrl: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9Gc...' }",
+          "tab: Tab | undefined { id: 42, url: 'https://www.google.com/search?udm=2&q=cat+gif' }"
+        ].join("\n"),
+        outputs: "Promise<void> (triggers download or flashes error badge)",
+        sideEffects: "May inject a one-shot DOM lookup script into the active tab via activeTab, starts a Chrome download, writes a session storage tracking key, and updates the extension action badge.",
+        children: [
+          { id: "R-1", edge: "resolve URL" },
+          { id: "DL-4", edge: "if no URL" },
+          { id: "DL-1", edge: "if URL found" }
+        ]
+      },
+
+      "R-1": {
+        id: "R-1",
+        name: "resolveDownloadUrl()",
+        short: "4-stage GIF URL priority pipeline",
+        file: "src/urlResolver.js",
+        lines: "L77-L102",
+        kind: "FLOW",
+        plain: "Finds the true full-resolution GIF URL in priority order so Google's static low-res thumbnails and HTML source pages never hijack the download.",
+        does: [
+          "Stage 1 (fast path, zero page injection): Calls [[R-2]] on `info.linkUrl`. If Google's `/imgres?imgurl=...` parameter is present, returns the real GIF URL immediately.",
+          "Stage 2 (direct media fast path): Calls [[R-3]] on `info.srcUrl` and checks [[R-4]] without re-parsing. If `srcUrl` is a real `http(s)` image and NOT a static `encrypted-tbn*.gstatic.com` thumbnail, returns it immediately.",
+          "Stage 3 (on-demand Google card fallback): When `tabId` is a number, awaits [[D-1]] to inspect the clicked card in the active frame and extracts `imgurl=` via [[R-2]].",
+          "Stage 4 (direct link fallback): Parses `info.linkUrl` once via [[R-3]] and checks [[R-5]]; if the link path directly ends in a media extension (`.gif`, `.webp`, etc.), returns its `.href`, else returns `null`."
+        ],
+        inputs: [
+          "info: OnClickData { linkUrl: undefined, srcUrl: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:...', frameId: 0 }",
+          "tabId: number | undefined = 42",
+          "lookupInPage: Function (src/domLookup.js::lookupCardUrlInPage)"
+        ].join("\n"),
+        outputs: "Promise<string | null> -> 'https://media.tenor.com/abc/cat.gif' or null",
+        sideEffects: "Pure URL checks on stages 1, 2, and 4; invokes `lookupInPage` (activeTab script injection) only when stage 3 is needed.",
+        children: [
+          { id: "R-2", edge: "1. linkUrl · 3. DOM" },
+          { id: "R-3", edge: "2. validate srcUrl" },
+          { id: "R-4", edge: "skip static tbn" },
+          { id: "D-1", edge: "3. if thumbnail/data" },
+          { id: "R-5", edge: "4. direct link" }
+        ]
+      },
+
+      "R-2": {
+        id: "R-2",
+        name: "extractGoogleImgUrl()",
+        short: "Parse ?imgurl= without double decode",
+        file: "src/urlResolver.js",
+        lines: "L32-L41",
+        kind: "FLOW",
+        plain: "Extracts the original GIF address hidden inside a Google Images `/imgres?imgurl=...` link without corrupting percent-encoded CDN tokens.",
+        does: [
+          "Calls [[R-3]] on `rawUrl` to safely parse the outer Google link and ensure it uses `http:` or `https:`.",
+          "Reads `parsed.searchParams.get('imgurl')`, which already performs a single percent-decode (avoiding the double-`decodeURIComponent` bug).",
+          "Calls [[R-3]] on the extracted `imgUrl` string to confirm it is a valid `http(s)` URL and returns its normalized `.href` (or `null`)."
+        ],
+        inputs: "rawUrl: unknown = 'https://www.google.com/imgres?imgurl=https%3A%2F%2Fi.giphy.com%2Fcat%2520dance.gif&imgrefurl=...'",
+        outputs: "string | null -> 'https://i.giphy.com/cat%20dance.gif'",
+        sideEffects: "None (pure function)",
+        children: [
+          { id: "R-3", edge: "validate outer & inner" }
+        ]
+      },
+
+      "R-3": {
+        id: "R-3",
+        name: "parseHttpUrl()",
+        short: "Safe http(s) URL validator",
+        file: "src/urlResolver.js",
+        lines: "L9-L24",
+        kind: "LEAF",
+        plain: "Safely parses any candidate string into a `URL` object and rejects `data:`, `javascript:`, `chrome://`, empty, or malformed URLs.",
+        does: [
+          "Checks that `rawUrl` is a non-empty string.",
+          "Constructs `new URL(rawUrl)` inside a `try/catch` block so malformed strings return `null` instead of throwing.",
+          "Returns the `URL` object only when `parsed.protocol` is `'http:'` or `'https:'`; otherwise returns `null`."
+        ],
+        inputs: "rawUrl: unknown = 'https://media.tenor.com/abc/cat.gif' | 'data:image/jpeg;base64,...'",
+        outputs: "URL | null -> URL('https://media.tenor.com/abc/cat.gif') or null",
+        sideEffects: "None (pure function)",
+        children: []
+      },
+
+      "R-4": {
+        id: "R-4",
+        name: "isGoogleThumbnailUrl()",
+        short: "Detect encrypted-tbn static proxy",
+        file: "src/urlResolver.js",
+        lines: "L48-L51",
+        kind: "FLOW",
+        plain: "Identifies Google's static low-resolution thumbnail hosts (`encrypted-tbn*.gstatic.com`) so the extension skips them and hunts for the real animated GIF instead.",
+        does: [
+          "Calls [[R-3]] to parse `rawUrl` safely.",
+          "Tests `parsed.hostname` against `/^encrypted-tbn\\d*\\.gstatic\\.com$/i` and returns `true` if it matches, else `false`."
+        ],
+        inputs: "rawUrl: unknown = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTest'",
+        outputs: "boolean -> true (static thumbnail) | false (real host)",
+        sideEffects: "None (pure function)",
+        children: [
+          { id: "R-3", edge: "parse host" }
+        ]
+      },
+
+      "R-5": {
+        id: "R-5",
+        name: "isDirectMediaUrl()",
+        short: "Check direct media file extension",
+        file: "src/urlResolver.js",
+        lines: "L58-L61",
+        kind: "FLOW",
+        plain: "Checks whether a link points directly to a media file (`.gif`, `.webp`, `.png`, `.jpg`, `.avif`, `.mp4`, `.webm`) so HTML webpages are never downloaded by mistake.",
+        does: [
+          "Calls [[R-3]] to parse `rawUrl` and isolate its pathname (ignoring query strings and hashes).",
+          "Tests `parsed.pathname` against `/\\.(gif|webp|png|jpe?g|avif|mp4|webm)$/i` and returns the boolean result."
+        ],
+        inputs: "rawUrl: unknown = 'https://cdn.example.com/funny.gif?size=full' | 'https://tenor.com/view/cat-123'",
+        outputs: "boolean -> true (.gif path) | false (HTML page)",
+        sideEffects: "None (pure function)",
+        children: [
+          { id: "R-3", edge: "parse pathname" }
+        ]
+      },
+
+      "D-1": {
+        id: "D-1",
+        name: "lookupCardUrlInPage()",
+        short: "On-demand activeTab script injector",
+        file: "src/domLookup.js",
+        lines: "L84-L100",
+        kind: "FLOW",
+        plain: "Injects a tiny, one-shot DOM lookup into the exact frame the user right-clicked — running only when Chrome did not already supply `imgurl=` directly.",
+        does: [
+          "Builds an injection `target` pinned to `{ tabId, frameIds: [frameId] }` when `frameId` is numeric, avoiding cross-frame mismatches.",
+          "Calls `chrome.scripting.executeScript` with [[D-2]] and `[srcUrl ?? null, linkUrl ?? null]` using the temporary `activeTab` grant from the right-click.",
+          "Returns `results?.[0]?.result ?? null`, and catches errors cleanly on restricted pages (`chrome://`, Chrome Web Store) by returning `null`."
+        ],
+        inputs: [
+          "tabId: number = 42",
+          "frameId: number | undefined = 0",
+          "srcUrl: string | undefined = 'data:image/jpeg;base64,/9j/4AAQ...'",
+          "linkUrl: string | undefined = 'https://tenor.com/view/cat-123'"
+        ].join("\n"),
+        outputs: "Promise<string | null> -> 'https://www.google.com/imgres?imgurl=...' or null",
+        sideEffects: "Executes a read-only script inside the active tab frame via `chrome.scripting.executeScript`.",
+        children: [
+          { id: "D-2", edge: "serialized in page" }
+        ]
+      },
+
+      "D-2": {
+        id: "D-2",
+        name: "findCardImgResUrl()",
+        short: "Self-contained page DOM locator",
+        file: "src/domLookup.js",
+        lines: "L14-L72",
+        kind: "FLOW",
+        plain: "Runs inside the webpage's isolated world to pinpoint the right-clicked Google Images grid card and extract its `/imgres?imgurl=...` anchor.",
+        does: [
+          "Remains 100% self-contained (zero outer imports or closures) because Chrome serializes the function via `.toString()` before injection.",
+          "Calls [[D-3]] to locate the DOM node matching `targetSrc` or `targetLink` (with a `:hover` fallback).",
+          "Returns `null` if no matching DOM element exists; otherwise calls [[D-4]] to walk up to the card container and read its unique `imgurl=` link."
+        ],
+        inputs: [
+          "targetSrc: string | null = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9Gc...'",
+          "targetLink: string | null = 'https://giphy.com/gifs/funny-cat'"
+        ].join("\n"),
+        outputs: "string | null -> 'https://www.google.com/imgres?imgurl=https%3A%2F%2Fmedia.giphy.com%2Fcat.gif'",
+        sideEffects: "None (read-only DOM queries inside the active tab's isolated world)",
+        children: [
+          { id: "D-3", edge: "locate clicked node" },
+          { id: "D-4", edge: "climb to card link" }
+        ]
+      },
+
+      "D-3": {
+        id: "D-3",
+        name: "findTargetElement()",
+        short: "Match clicked <img>, <a>, or :hover",
+        file: "src/domLookup.js",
+        lines: "L17-L38",
+        kind: "LEAF",
+        plain: "Finds the exact `<img>` or `<a>` element on the page that corresponds to what the user right-clicked.",
+        does: [
+          "If `targetSrc` is given, scans `document.querySelectorAll('img')` for an exact `img.currentSrc` or `img.src` match.",
+          "If `targetLink` is given, scans `document.querySelectorAll('a[href]')` for an exact `anchor.href` match.",
+          "As a final fallback, returns the deepest currently hovered element from `document.querySelectorAll(':hover')` (or `null`)."
+        ],
+        inputs: "closure: targetSrc: string | null, targetLink: string | null",
+        outputs: "Element | null -> HTMLImageElement | HTMLAnchorElement | Element | null",
+        sideEffects: "None (read-only DOM traversal)",
+        children: []
+      },
+
+      "D-4": {
+        id: "D-4",
+        name: "findImgResInAncestors()",
+        short: "Walk up card, stop at grid",
+        file: "src/domLookup.js",
+        lines: "L40-L64",
+        kind: "LEAF",
+        plain: "Climbs from the clicked thumbnail up to its enclosing result card to find its `imgurl=` link, stopping immediately if it reaches the multi-card grid.",
+        does: [
+          "Walks `current = current.parentElement` up to `MAX_ANCESTOR_DEPTH = 10` levels without crossing `document.body`.",
+          "If `current` itself is an `HTMLAnchorElement` whose `.href` contains `'imgurl='`, returns `current.href` immediately.",
+          "Queries `current.querySelectorAll('a[href*=\"imgurl=\"]')` and deduplicates URLs with a `Set` (so duplicate links inside one card still resolve cleanly).",
+          "If `uniqueHrefs.size === 1`, returns that unique URL; if `uniqueHrefs.size > 1`, breaks out immediately so it never grabs a neighboring card's GIF."
+        ],
+        inputs: "startElement: Element (matched <img> or <a> inside Google Images card)",
+        outputs: "string | null -> 'https://www.google.com/imgres?imgurl=...' or null",
+        sideEffects: "None (read-only DOM traversal)",
+        children: []
+      },
+
+      "DL-1": {
+        id: "DL-1",
+        name: "downloadGif()",
+        short: "Start download & persist ID in session",
+        file: "src/downloads.js",
+        lines: "L90-L117",
+        kind: "FLOW",
+        plain: "Starts the Chrome download with conflict-safe naming, stores its ID in MV3 session storage so auto-reveal survives worker sleep, and handles instant cached finishes.",
+        does: [
+          "Calls `chrome.downloads.download({ url, conflictAction: 'uniquify', saveAs: false })` to download straight to the user's Downloads folder without prompts.",
+          "If Chrome returns a non-numeric ID, calls [[DL-4]] with `'error'` and returns `null`.",
+          "Computes the per-download storage key via [[DL-3]] and persists `{ [key]: true }` in `chrome.storage.session` (avoiding shared-array races on concurrent downloads).",
+          "Checks `chrome.downloads.search({ id: downloadId })` immediately to catch cached GIFs that already reached `'complete'` or `'interrupted'`, delegating to [[DL-2]].",
+          "On any thrown error, logs the failure, calls [[DL-4]] with `'error'`, and returns `null`."
+        ],
+        inputs: "url: string = 'https://media.tenor.com/abc/cat.gif'",
+        outputs: "Promise<number | null> -> downloadId: 104 | null",
+        sideEffects: "Creates a file in the user's Downloads folder via `chrome.downloads.download`, writes `pendingDownload_<id>` to `chrome.storage.session`, and may trigger file reveal + badge flash.",
+        children: [
+          { id: "DL-3", edge: "build session key" },
+          { id: "DL-2", edge: "if instant finish" },
+          { id: "DL-4", edge: "on error" }
+        ]
+      },
+
+      "DL-2": {
+        id: "DL-2",
+        name: "finalizeDownload()",
+        short: "Atomic reveal-once & storage cleanup",
+        file: "src/downloads.js",
+        lines: "L58-L82",
+        kind: "FLOW",
+        plain: "Guarantees that a finished Copy Gif download is revealed in the file manager at most once, cleans up its session storage key, and ignores unrelated downloads.",
+        does: [
+          "Checks the synchronous in-memory `finalizingIds` `Set` before any `await` so simultaneous `downloads.search()` and `downloads.onChanged` calls can never double-reveal.",
+          "Builds the storage key via [[DL-3]] and reads it from `chrome.storage.session`; returns immediately if the download was not started by Copy Gif.",
+          "Deletes the key from `chrome.storage.session` so subsequent events are no-ops.",
+          "If `finalState === 'complete'`, reveals the file in the OS file manager via `chrome.downloads.show(downloadId)` and calls [[DL-4]] with `'success'`; if `'interrupted'`, calls [[DL-4]] with `'error'`.",
+          "Removes `downloadId` from `finalizingIds` in a `finally` block so the `Set` never grows unbounded."
+        ],
+        inputs: "downloadId: number = 104\nfinalState: 'complete' | 'interrupted' = 'complete'",
+        outputs: "Promise<void>",
+        sideEffects: "Mutates `finalizingIds`, deletes `pendingDownload_<id>` from `chrome.storage.session`, opens the OS file manager via `chrome.downloads.show`, and updates the action badge.",
+        children: [
+          { id: "DL-3", edge: "lookup key" },
+          { id: "DL-4", edge: "OK / ! badge" }
+        ]
+      },
+
+      "DL-3": {
+        id: "DL-3",
+        name: "pendingKey()",
+        short: "Per-download session storage key",
+        file: "src/downloads.js",
+        lines: "L12-L14",
+        kind: "LEAF",
+        plain: "Formats an isolated session storage key per download ID so rapid back-to-back GIF downloads never overwrite each other's state.",
+        does: [
+          "Concatenates `PENDING_KEY_PREFIX` (`'pendingDownload_'`) with `downloadId` and returns the key string."
+        ],
+        inputs: "downloadId: number = 104",
+        outputs: "string -> 'pendingDownload_104'",
+        sideEffects: "None (pure function)",
+        children: []
+      },
+
+      "DL-4": {
+        id: "DL-4",
+        name: "flashBadge()",
+        short: "2.2s OK / ! extension badge",
+        file: "src/downloads.js",
+        lines: "L21-L39",
+        kind: "FLOW",
+        plain: "Flashes a compact green `OK` or red `!` badge on the extension toolbar icon for 2.2 seconds so users get instant visual feedback without intrusive popups.",
+        does: [
+          "Looks up `{ text, color }` from `BADGE_STYLES` (`success` -> `'OK'` / `#15803d`, `error` -> `'!'` / `#d60000`).",
+          "Cancels any active `badgeResetTimer` so rapid downloads reset the auto-clear window cleanly.",
+          "Sets the badge background color and text via `chrome.action.setBadgeBackgroundColor` and `chrome.action.setBadgeText`.",
+          "Schedules [[B-3]] after `2200ms` via `setTimeout(clearBadge, BADGE_DURATION_MS)` to clear the badge back to `''`."
+        ],
+        inputs: "kind: 'success' | 'error' = 'success'",
+        outputs: "Promise<void>",
+        sideEffects: "Updates `chrome.action` toolbar badge color/text and manages module-scoped `badgeResetTimer`.",
+        children: [
+          { id: "B-3", edge: "after 2200ms" }
+        ]
+      },
+
+      "E-1": {
+        id: "E-1",
+        name: "handleDownloadChanged()",
+        short: "Top-level MV3 download completion wake",
+        file: "src/downloads.js",
+        lines: "L123-L130",
+        kind: "ROOT",
+        plain: "Registered synchronously at top-level in the MV3 service worker so Chrome wakes the extension even if it went to sleep while a large GIF was downloading.",
+        does: [
+          "Reads `nextState = delta?.state?.current` from the Chrome download delta event.",
+          "Ignores intermediate progress deltas (returns early unless `nextState` is `'complete'` or `'interrupted'`).",
+          "Delegates to [[DL-2]] with `delta.id` and `nextState` to verify ownership, reveal completed files, and clean up session storage."
+        ],
+        inputs: "delta: DownloadDelta { id: 104, state: { previous: 'in_progress', current: 'complete' } }",
+        outputs: "Promise<void>",
+        sideEffects: "Wakes the MV3 service worker on download state transitions and delegates file reveal + storage cleanup to `finalizeDownload`.",
+        children: [
+          { id: "DL-2", edge: "complete / interrupted" }
+        ]
+      },
+
+      "B-1": {
+        id: "B-1",
+        name: "service_worker boot",
+        short: "Top-level MV3 event listener wiring",
+        file: "src/background.js",
+        lines: "L47-L55",
+        kind: "ROOT",
+        plain: "Runs once whenever Chrome loads the ES-module service worker, synchronously binding all 4 Chrome lifecycle and event listeners with zero page-load overhead.",
+        does: [
+          "Binds `chrome.runtime.onInstalled` to call [[B-2]] whenever the extension is installed or updated.",
+          "Binds `chrome.runtime.onStartup` to call [[B-3]] (clearing any leftover badge) and [[B-2]] when Chrome launches.",
+          "Binds `chrome.contextMenus.onClicked` to `handleContextMenuClick` and `chrome.downloads.onChanged` to `handleDownloadChanged` synchronously at top-level (required for MV3 wakeups)."
+        ],
+        inputs: "Chrome MV3 Events: onInstalled | onStartup | onClicked | onChanged",
+        outputs: "void (registers persistent MV3 event listeners)",
+        sideEffects: "Registers 4 Chrome extension event listeners; never injects scripts or wakes on normal tab navigation.",
+        children: [
+          { id: "B-2", edge: "onInstalled / onStartup" },
+          { id: "B-3", edge: "onStartup" }
+        ]
+      },
+
+      "B-2": {
+        id: "B-2",
+        name: "registerContextMenu()",
+        short: "Create 'Download gif' context menu",
+        file: "src/background.js",
+        lines: "L11-L26",
+        kind: "INIT",
+        plain: "Resets and creates the single 'Download gif' right-click item scoped strictly to images and links so normal page whitespace stays uncluttered.",
+        does: [
+          "Calls `chrome.contextMenus.removeAll()` to prevent duplicate-ID errors on extension reloads or updates.",
+          "Inside the callback, creates menu item `{ id: 'downloadGif', title: 'Download gif', contexts: ['image', 'link'] }`.",
+          "Checks `chrome.runtime.lastError` in the create callback and logs an error if registration fails."
+        ],
+        inputs: "None (uses MENU_ID = 'downloadGif', contexts = ['image', 'link'])",
+        outputs: "void",
+        sideEffects: "Replaces the extension's persistent Chrome right-click context menu registration.",
+        children: []
+      },
+
+      "B-3": {
+        id: "B-3",
+        name: "clearBadge()",
+        short: "Reset leftover toolbar badge",
+        file: "src/downloads.js",
+        lines: "L44-L50",
+        kind: "LEAF",
+        plain: "Clears any pending badge reset timer and wipes the toolbar badge text on browser startup so stale status indicators never linger.",
+        does: [
+          "If `badgeResetTimer` is active, clears it with `clearTimeout` and resets it to `null`.",
+          "Calls `chrome.action.setBadgeText({ text: '' })` with a silent `.catch()` guard."
+        ],
+        inputs: "None",
+        outputs: "void",
+        sideEffects: "Clears `badgeResetTimer` and resets the extension action badge text to empty.",
+        children: []
+      },
+
+      "P-1": {
+        id: "P-1",
+        name: "manifest.json",
+        short: "MV3 config · minimal CWS permissions",
+        file: "manifest.json",
+        lines: "L1-L26",
+        kind: "ROOT",
+        plain: "Declares the Chrome Extension Manifest V3 contract: ES-module service worker, zero always-on content scripts, minimal permissions, and the toolbar popup.",
+        does: [
+          "Declares `manifest_version: 3`, `version: '0.2.1'`, icons under `asset/icons/`, and zero `content_scripts` (eliminating `<all_urls>` host permission warnings).",
+          "Requests only 5 active permissions: `contextMenus`, `activeTab`, `scripting`, `downloads`, and `storage`.",
+          "Points `background.service_worker` to `src/background.js` with `type: 'module'`.",
+          "Points `action.default_popup` to [[P-2]], and is packaged for the Chrome Web Store by [[P-3]]."
+        ],
+        inputs: "Chrome Extension Loader / Chrome Web Store Manifest Validator",
+        outputs: "Extension runtime configuration (zero host permission warnings)",
+        sideEffects: "Configures Chrome permissions, service worker module loader, icons, and toolbar popup.",
+        children: [
+          { id: "P-2", edge: "action.default_popup" },
+          { id: "P-3", edge: "packaged by" }
+        ]
+      },
+
+      "P-2": {
+        id: "P-2",
+        name: "popup.html",
+        short: "3-step quick-start popup card",
+        file: "popup.html",
+        lines: "L1-L131",
+        kind: "LEAF",
+        plain: "Static, zero-JS instruction popup shown when clicking the extension toolbar icon, explaining the 3-step Google Images GIF download flow.",
+        does: [
+          "Renders a crisp `360px`-wide card with auto height (preventing popup scrollbars or clipping).",
+          "Lists the 3 usage steps (Search GIF on Google Images -> Right-click result card/image -> Choose `Download gif`).",
+          "Displays a tip noting that some third-party hosts block direct media links."
+        ],
+        inputs: "User clicks the Copy Gif toolbar icon",
+        outputs: "HTML UI (360px × auto popup card, 0 JS runtime cost)",
+        sideEffects: "None (static HTML/CSS document)",
+        children: []
+      },
+
+      "P-3": {
+        id: "P-3",
+        name: "scripts/package.sh",
+        short: "15 KB Chrome Web Store zip builder",
+        file: "scripts/package.sh",
+        lines: "L1-L23",
+        kind: "LEAF",
+        plain: "Builds a clean Chrome Web Store release zip in `dist/` containing only runtime files, stripping ~21 MB of README banners and demo assets.",
+        does: [
+          "Reads the current extension version directly from `manifest.json` using Node (`copy-gif-v<version>.zip`).",
+          "Creates `dist/` (ignored by `.gitignore`) and removes any stale zip for that version.",
+          "Zips only `manifest.json`, `popup.html`, `src/`, and `asset/icons/` (excluding `.DS_Store`, `docs/`, `README.md`, and large promo images).",
+          "Prints the output archive path and compressed size (~15 KB)."
+        ],
+        inputs: "CLI: bash scripts/package.sh (reads manifest.json, popup.html, src/, asset/icons/)",
+        outputs: "File: dist/copy-gif-v0.2.1.zip (~15 KB, 12 runtime entries)",
+        sideEffects: "Creates `dist/` directory and writes `dist/copy-gif-v<version>.zip` on disk.",
+        children: []
+      }
+    };
+
+    const ROOTS = [
+      {
+        key: "click",
+        label: "Right-Click Download",
+        tag: "onClicked",
+        rootId: "C-1",
+        goal: "Right-click any GIF in the Google Images grid (without opening it) and download the real animated GIF immediately.",
+        steps: [
+          "Right-click GIF card -> Download gif",
+          "Extract ?imgurl= or direct media srcUrl",
+          "If static thumbnail, inspect card DOM via activeTab",
+          "Start conflict-safe Chrome download",
+          "Persist ID in session storage & flash badge"
+        ],
+        defaultOpen: ["C-1", "C-1>R-1", "C-1>R-1>D-1", "C-1>DL-1"]
+      },
+      {
+        key: "download",
+        label: "Auto-Reveal File",
+        tag: "onChanged",
+        rootId: "E-1",
+        goal: "Wake the MV3 service worker when a GIF finishes downloading, reveal it once in the OS file manager, and clean up state.",
+        steps: [
+          "Chrome fires downloads.onChanged",
+          "Filter for complete or interrupted",
+          "Atomic lock + verify session storage key",
+          "Call downloads.show() & flash OK / ! badge"
+        ],
+        defaultOpen: ["E-1", "E-1>DL-2"]
+      },
+      {
+        key: "boot",
+        label: "Install & Startup",
+        tag: "lifecycle",
+        rootId: "B-1",
+        goal: "Register the context menu once on install/startup so normal web browsing never wakes the service worker.",
+        steps: [
+          "Chrome boots ES-module service worker",
+          "Bind top-level MV3 listeners synchronously",
+          "Clear stale badge on startup",
+          "Register Download gif menu for image & link"
+        ],
+        defaultOpen: ["B-1"]
+      },
+      {
+        key: "pkg",
+        label: "Manifest, UI & Release",
+        tag: "store",
+        rootId: "P-1",
+        goal: "Ship a minimal-permission, zero-content-script MV3 extension packaged into a 15 KB Chrome Web Store zip.",
+        steps: [
+          "Declare 5 active permissions (no <all_urls>)",
+          "Load src/background.js as ES module",
+          "Serve zero-JS 3-step popup.html",
+          "Bundle runtime-only zip via scripts/package.sh"
+        ],
+        defaultOpen: ["P-1"]
+      }
+    ];
+
+    const state = {
+      activeRootKey: ROOTS[0].key,
+      expanded: new Set(ROOTS[0].defaultOpen),
+      selectedPath: ROOTS[0].rootId,
+      scale: 1,
+      tx: 40,
+      ty: 40,
+      showOverview: true,
+      lightMode: false
+    };
+
+    let lastPositions = new Map();
+
+    // Build reverse caller map (nodeId -> unique parent nodeIds)
+    const CALLERS = {};
+    for (const node of Object.values(NODES)) {
+      CALLERS[node.id] = [];
+    }
+    for (const parent of Object.values(NODES)) {
+      for (const child of parent.children) {
+        if (!CALLERS[child.id].includes(parent.id)) {
+          CALLERS[child.id].push(parent.id);
+        }
+      }
+    }
+
+    const rootTabsEl = document.getElementById("rootTabs");
+    const overviewStripEl = document.getElementById("overviewStrip");
+    const overviewGoalTextEl = document.getElementById("overviewGoalText");
+    const overviewStepsEl = document.getElementById("overviewSteps");
+    const canvasPaneEl = document.getElementById("canvasPane");
+    const viewportEl = document.getElementById("viewport");
+    const edgesLayerEl = document.getElementById("edgesLayer");
+    const nodesLayerEl = document.getElementById("nodesLayer");
+    const inspectorEl = document.getElementById("inspector");
+    const zoomReadoutEl = document.getElementById("zoomReadout");
+    const toggleOverviewBtn = document.getElementById("toggleOverviewBtn");
+    const toggleThemeBtn = document.getElementById("toggleThemeBtn");
+
+    function getActiveRoot() {
+      return ROOTS.find((r) => r.key === state.activeRootKey) || ROOTS[0];
+    }
+
+    function nodeIdFromPath(path) {
+      const parts = path.split(">");
+      return parts[parts.length - 1];
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function fmt(text) {
+      const escaped = escapeHtml(text);
+      return escaped
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\[\[([A-Z0-9-]+)\]\]/g, (_, refId) => {
+          const target = NODES[refId];
+          if (!target) {
+            return `[${refId}]`;
+          }
+          return `<span class="inline-ref inline-ref-${target.kind}" data-jump="${target.id}" title="Jump to ${escapeHtml(target.file)} · ${escapeHtml(target.lines)}">→ [${target.id}] ${escapeHtml(target.name)}</span>`;
+        });
+    }
+
+    // Single-pass syntax highlighter for I/O contract blocks (always escapes HTML first)
+    function fmtIO(rawText) {
+      const escaped = escapeHtml(rawText);
+      const tokenRegex = /('[^']*'|\b(?:true|false|null|undefined|\d+(?:ms|px|KB)?)\b|\b(?:Promise|OnClickData|DownloadDelta|Tab|URL|Element|HTMLImageElement|HTMLAnchorElement|Function|string|number|boolean|void|unknown|File|CLI)\b|\b[a-zA-Z_][a-zA-Z0-9_]*(?=\s*:)|--[a-zA-Z0-9-]+)/g;
+
+      return escaped.replace(tokenRegex, (match) => {
+        if (match.startsWith("'") || /^(?:true|false|null|undefined|\d+(?:ms|px|KB)?)$/.test(match)) {
+          return `<span class="syn-value">${match}</span>`;
+        }
+        if (/^(?:Promise|OnClickData|DownloadDelta|Tab|URL|Element|HTMLImageElement|HTMLAnchorElement|Function|string|number|boolean|void|unknown|File|CLI)$/.test(match)) {
+          return `<span class="syn-type">${match}</span>`;
+        }
+        return `<span class="syn-param">${match}</span>`;
+      });
+    }
+
+    function truncateLabel(str, maxChars) {
+      return str.length > maxChars ? `${str.slice(0, maxChars - 1)}…` : str;
+    }
+
+    function kindStyles(kind) {
+      return {
+        accent: `var(--${kind.toLowerCase()}-accent)`,
+        fill: `var(--${kind.toLowerCase()}-fill)`,
+        border: `var(--${kind.toLowerCase()}-border)`
+      };
+    }
+
+    function buildVisibleTree(rootId) {
+      function buildNode(id, path, edgeLabel, depth) {
+        const spec = NODES[id];
+        const isExpanded = state.expanded.has(path);
+        const children = [];
+
+        if (isExpanded && spec.children.length > 0) {
+          for (const ch of spec.children) {
+            const childPath = `${path}>${ch.id}`;
+            children.push(buildNode(ch.id, childPath, ch.edge, depth + 1));
+          }
+        }
+
+        return { id, path, edgeLabel, depth, spec, children };
+      }
+
+      return buildNode(rootId, rootId, "", 0);
+    }
+
+    function layoutTree(rootTree) {
+      const positions = new Map();
+      const meta = new Map();
+      let nextLeafX = 0;
+
+      function assign(node) {
+        const y = node.depth * (NODE_H + V_GAP);
+        let x;
+
+        if (node.children.length === 0) {
+          x = nextLeafX;
+          nextLeafX += NODE_W + H_GAP;
+        } else {
+          for (const child of node.children) {
+            assign(child);
+          }
+          const firstChild = positions.get(node.children[0].path);
+          const lastChild = positions.get(node.children[node.children.length - 1].path);
+          x = (firstChild.x + lastChild.x) / 2;
+        }
+
+        positions.set(node.path, { x, y });
+        meta.set(node.path, node);
+      }
+
+      assign(rootTree);
+      return { positions, meta };
+    }
+
+    function svgEl(tag, attrs = {}) {
+      const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, String(v));
+      }
+      return el;
+    }
+
+    function applyTransform() {
+      viewportEl.setAttribute("transform", `translate(${state.tx.toFixed(2)}, ${state.ty.toFixed(2)}) scale(${state.scale.toFixed(4)})`);
+      zoomReadoutEl.textContent = `${Math.round(state.scale * 100)}%`;
+    }
+
+    function fitToView() {
+      if (lastPositions.size === 0) {
+        return;
+      }
+
+      let minX = Infinity;
+      let minY = Infinity;
+      let maxX = -Infinity;
+      let maxY = -Infinity;
+
+      for (const pos of lastPositions.values()) {
+        minX = Math.min(minX, pos.x);
+        minY = Math.min(minY, pos.y);
+        maxX = Math.max(maxX, pos.x + NODE_W);
+        maxY = Math.max(maxY, pos.y + NODE_H + 18);
+      }
+
+      const rect = canvasPaneEl.getBoundingClientRect();
+      const padX = 52;
+      const padY = 64;
+      const contentW = Math.max(1, maxX - minX);
+      const contentH = Math.max(1, maxY - minY);
+      const scaleX = (rect.width - padX * 2) / contentW;
+      const scaleY = (rect.height - padY * 2) / contentH;
+
+      state.scale = Math.max(0.35, Math.min(1.12, Math.min(scaleX, scaleY)));
+      state.tx = (rect.width - contentW * state.scale) / 2 - minX * state.scale;
+      state.ty = Math.max(padY, (rect.height - contentH * state.scale) / 2) - minY * state.scale;
+      applyTransform();
+    }
+
+    function centerOnPath(path) {
+      const pos = lastPositions.get(path);
+      if (!pos) {
+        return;
+      }
+      const rect = canvasPaneEl.getBoundingClientRect();
+      const cx = pos.x + NODE_W / 2;
+      const cy = pos.y + NODE_H / 2;
+      state.tx = rect.width / 2 - cx * state.scale;
+      state.ty = rect.height / 2 - cy * state.scale;
+      applyTransform();
+    }
+
+    function getActiveAncestorPaths(selectedPath) {
+      const set = new Set();
+      if (!selectedPath) {
+        return set;
+      }
+      const parts = selectedPath.split(">");
+      let acc = "";
+      for (let i = 0; i < parts.length; i += 1) {
+        acc = i === 0 ? parts[0] : `${acc}>${parts[i]}`;
+        set.add(acc);
+      }
+      return set;
+    }
+
+    function renderTree(shouldFit = false) {
+      const root = getActiveRoot();
+      const tree = buildVisibleTree(root.rootId);
+      const { positions, meta } = layoutTree(tree);
+      lastPositions = positions;
+
+      if (!positions.has(state.selectedPath)) {
+        state.selectedPath = root.rootId;
+      }
+
+      const activePaths = getActiveAncestorPaths(state.selectedPath);
+      edgesLayerEl.innerHTML = "";
+      nodesLayerEl.innerHTML = "";
+
+      // Draw edges
+      for (const node of meta.values()) {
+        const pPos = positions.get(node.path);
+        for (const child of node.children) {
+          const cPos = positions.get(child.path);
+          const x1 = pPos.x + NODE_W / 2;
+          const y1 = pPos.y + NODE_H + 10;
+          const x2 = cPos.x + NODE_W / 2;
+          const y2 = cPos.y - 3;
+          const midY = (y1 + y2) / 2;
+          const isActive = activePaths.has(node.path) && activePaths.has(child.path);
+
+          const pathEl = svgEl("path", {
+            d: `M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`,
+            fill: "none",
+            stroke: isActive ? "var(--wire-active)" : "var(--wire)",
+            "stroke-width": isActive ? "2.2" : "1.5",
+            "marker-end": isActive ? "url(#arrowActive)" : "url(#arrow)"
+          });
+          edgesLayerEl.appendChild(pathEl);
+
+          if (child.edgeLabel) {
+            const lx = (x1 + x2) / 2;
+            const ly = midY;
+            const labelText = truncateLabel(child.edgeLabel, 22);
+            const pillW = Math.max(54, labelText.length * 6.4 + 14);
+            const pillH = 20;
+
+            const pillGroup = svgEl("g");
+            pillGroup.appendChild(svgEl("rect", {
+              x: lx - pillW / 2,
+              y: ly - pillH / 2,
+              width: pillW,
+              height: pillH,
+              rx: 6,
+              fill: "var(--edge-pill-bg)",
+              stroke: isActive ? "var(--wire-active)" : "var(--edge-pill-border)",
+              "stroke-width": 1
+            }));
+            const lbl = svgEl("text", {
+              x: lx,
+              y: ly + 3.5,
+              "text-anchor": "middle",
+              "font-size": "10.5",
+              "font-weight": "500",
+              fill: isActive ? "var(--text)" : "var(--edge-pill-text)",
+              class: "mono"
+            });
+            lbl.textContent = labelText;
+            pillGroup.appendChild(lbl);
+            edgesLayerEl.appendChild(pillGroup);
+          }
+        }
+      }
+
+      // Draw nodes
+      for (const node of meta.values()) {
+        const pos = positions.get(node.path);
+        const spec = node.spec;
+        const colors = kindStyles(spec.kind);
+        const isSelected = node.path === state.selectedPath;
+        const hasChildren = spec.children.length > 0;
+        const isExpanded = state.expanded.has(node.path);
+
+        const g = svgEl("g", {
+          class: "node-group",
+          transform: `translate(${pos.x}, ${pos.y})`,
+          "data-path": node.path
+        });
+
+        if (isSelected) {
+          g.appendChild(svgEl("rect", {
+            x: -4,
+            y: -4,
+            width: NODE_W + 8,
+            height: NODE_H + 8,
+            rx: 14,
+            fill: "none",
+            stroke: "var(--wire-active)",
+            "stroke-width": 2.2,
+            opacity: 0.9
+          }));
+        }
+
+        // Card background
+        g.appendChild(svgEl("rect", {
+          x: 0,
+          y: 0,
+          width: NODE_W,
+          height: NODE_H,
+          rx: 11,
+          fill: colors.fill,
+          stroke: isSelected ? colors.accent : colors.border,
+          "stroke-width": isSelected ? 1.8 : 1.25
+        }));
+
+        // Left semantic accent bar
+        g.appendChild(svgEl("rect", {
+          x: 0,
+          y: 0,
+          width: 4.5,
+          height: NODE_H,
+          rx: 2,
+          fill: colors.accent
+        }));
+
+        // Header hairline divider
+        g.appendChild(svgEl("line", {
+          x1: 12,
+          y1: 24,
+          x2: NODE_W - 12,
+          y2: 24,
+          stroke: colors.border,
+          "stroke-width": 0.9,
+          opacity: 0.75
+        }));
+
+        // Top header left: exact file path
+        const fileText = svgEl("text", {
+          x: 13,
+          y: 16,
+          "font-size": "10.5",
+          fill: "var(--text-muted)",
+          class: "mono"
+        });
+        fileText.textContent = truncateLabel(spec.file, 26);
+        g.appendChild(fileText);
+
+        // Top header right: [ID]
+        const idText = svgEl("text", {
+          x: NODE_W - 12,
+          y: 16,
+          "text-anchor": "end",
+          "font-size": "10.8",
+          "font-weight": "700",
+          fill: colors.accent,
+          class: "mono"
+        });
+        idText.textContent = `[${spec.id}]`;
+        g.appendChild(idText);
+
+        // Middle: bold symbol name
+        const nameText = svgEl("text", {
+          x: 13,
+          y: 45,
+          "font-size": "13.6",
+          "font-weight": "700",
+          fill: "var(--text)"
+        });
+        nameText.textContent = truncateLabel(spec.name, 29);
+        g.appendChild(nameText);
+
+        // Bottom row left: short subtitle
+        const shortText = svgEl("text", {
+          x: 13,
+          y: 66,
+          "font-size": "11.2",
+          fill: "var(--text-muted)"
+        });
+        shortText.textContent = truncateLabel(spec.short, 28);
+        g.appendChild(shortText);
+
+        // Bottom row right: KIND tag
+        const kindText = svgEl("text", {
+          x: NODE_W - 12,
+          y: 66,
+          "text-anchor": "end",
+          "font-size": "9.8",
+          "font-weight": "700",
+          fill: colors.accent,
+          class: "mono"
+        });
+        kindText.textContent = spec.kind;
+        g.appendChild(kindText);
+
+        g.addEventListener("click", (event) => {
+          event.stopPropagation();
+          state.selectedPath = node.path;
+          render(false);
+        });
+
+        // Bottom-center circular expand/collapse button
+        if (hasChildren) {
+          const toggleG = svgEl("g", {
+            class: "node-toggle",
+            transform: `translate(${NODE_W / 2}, ${NODE_H + 1})`
+          });
+
+          toggleG.appendChild(svgEl("circle", {
+            cx: 0,
+            cy: 0,
+            r: 10,
+            fill: "var(--surface)",
+            stroke: colors.accent,
+            "stroke-width": 1.4
+          }));
+
+          const sign = svgEl("text", {
+            x: 0,
+            y: 4,
+            "text-anchor": "middle",
+            "font-size": "13",
+            "font-weight": "700",
+            fill: colors.accent,
+            class: "mono"
+          });
+          sign.textContent = isExpanded ? "−" : "+";
+          toggleG.appendChild(sign);
+
+          toggleG.addEventListener("click", (event) => {
+            event.stopPropagation();
+            toggleNodeAnchored(node.path);
+          });
+
+          g.appendChild(toggleG);
+        }
+
+        nodesLayerEl.appendChild(g);
+      }
+
+      if (shouldFit) {
+        fitToView();
+      } else {
+        applyTransform();
+      }
+    }
+
+    // Critical UX rule: keep the clicked node anchored under the cursor at the exact same zoom
+    function toggleNodeAnchored(path) {
+      const prevPos = lastPositions.get(path);
+      if (state.expanded.has(path)) {
+        state.expanded.delete(path);
+      } else {
+        state.expanded.add(path);
+      }
+      state.selectedPath = path;
+      render(false);
+
+      const nextPos = lastPositions.get(path);
+      if (prevPos && nextPos) {
+        state.tx += (prevPos.x - nextPos.x) * state.scale;
+        state.ty += (prevPos.y - nextPos.y) * state.scale;
+        applyTransform();
+      }
+    }
+
+    function findPathForNodeInRoot(rootId, targetId) {
+      const queue = [[rootId, rootId]];
+      const visited = new Set();
+
+      while (queue.length > 0) {
+        const [id, path] = queue.shift();
+        if (id === targetId) {
+          return path;
+        }
+        const visitKey = `${id}:${path.split(">").length}`;
+        if (visited.has(visitKey)) {
+          continue;
+        }
+        visited.add(visitKey);
+        const spec = NODES[id];
+        if (!spec) {
+          continue;
+        }
+        for (const ch of spec.children) {
+          queue.push([ch.id, `${path}>${ch.id}`]);
+        }
+      }
+      return null;
+    }
+
+    // Jump to a node by ID: expand ancestors, select, and pan cleanly without resetting zoom
+    function jumpToNodeId(targetId) {
+      // Prefer a direct child of the currently selected path if present
+      const currentSpec = NODES[nodeIdFromPath(state.selectedPath)];
+      if (currentSpec && currentSpec.children.some((c) => c.id === targetId)) {
+        const directChildPath = `${state.selectedPath}>${targetId}`;
+        state.expanded.add(state.selectedPath);
+        state.selectedPath = directChildPath;
+        render(false);
+        centerOnPath(directChildPath);
+        return;
+      }
+
+      // Otherwise find it inside the current root first
+      const activeRoot = getActiveRoot();
+      let foundPath = findPathForNodeInRoot(activeRoot.rootId, targetId);
+
+      // If it belongs to another entry-point tab, switch tab cleanly
+      if (!foundPath) {
+        for (const root of ROOTS) {
+          const candidate = findPathForNodeInRoot(root.rootId, targetId);
+          if (candidate) {
+            state.activeRootKey = root.key;
+            state.expanded = new Set(root.defaultOpen);
+            foundPath = candidate;
+            break;
+          }
+        }
+      }
+
+      if (!foundPath) {
+        return;
+      }
+
+      // Expand every ancestor along foundPath
+      const parts = foundPath.split(">");
+      let acc = "";
+      for (let i = 0; i < parts.length - 1; i += 1) {
+        acc = i === 0 ? parts[0] : `${acc}>${parts[i]}`;
+        state.expanded.add(acc);
+      }
+
+      state.selectedPath = foundPath;
+      render(false);
+      centerOnPath(foundPath);
+    }
+
+    function renderInspector() {
+      const nodeId = nodeIdFromPath(state.selectedPath);
+      const spec = NODES[nodeId];
+      if (!spec) {
+        return;
+      }
+
+      const callers = CALLERS[spec.id] || [];
+      const calls = spec.children || [];
+      const askRef = `In [${spec.id}] ${spec.file}::${spec.name} (${spec.lines}), `;
+
+      const callersHtml = callers.length > 0
+        ? callers.map((cid) => {
+            const cNode = NODES[cid];
+            return `<button type="button" class="jump-chip" data-jump="${cNode.id}"><span class="chip-id" style="color: ${kindStyles(cNode.kind).accent}">[${cNode.id}]</span> ${escapeHtml(cNode.name)}</button>`;
+          }).join("")
+        : `<span class="empty-note">Top-level entry point (no internal callers)</span>`;
+
+      const callsHtml = calls.length > 0
+        ? calls.map((ch) => {
+            const cNode = NODES[ch.id];
+            return `<button type="button" class="jump-chip" data-jump="${cNode.id}"><span class="chip-id" style="color: ${kindStyles(cNode.kind).accent}">[${cNode.id}]</span> ${escapeHtml(cNode.name)}</button>`;
+          }).join("")
+        : `<span class="empty-note">Leaf function (no internal child calls)</span>`;
+
+      const doesHtml = spec.does
+        .map((step, idx) => `<li class="does-item"><span class="does-num">${idx + 1}</span><div>${fmt(step)}</div></li>`)
+        .join("");
+
+      inspectorEl.innerHTML = `
+        <div class="insp-header">
+          <div class="insp-top-row">
+            <span class="kind-badge kind-${spec.kind}">[${spec.id}] ${spec.kind}</span>
+            <button type="button" class="copy-ref-btn" id="copyRefBtn">Copy Ask Ref</button>
+          </div>
+          <h2 class="insp-title">${escapeHtml(spec.name)}</h2>
+          <div class="file-pill"><strong>${escapeHtml(spec.file)}</strong> · ${escapeHtml(spec.lines)}</div>
+        </div>
+
+        <div class="section">
+          <div class="section-label">In Plain English</div>
+          <div class="callout">${fmt(spec.plain)}</div>
+        </div>
+
+        <div class="section">
+          <div class="section-label">Called By</div>
+          <div class="chips-row">${callersHtml}</div>
+        </div>
+
+        <div class="section">
+          <div class="section-label">Calls</div>
+          <div class="chips-row">${callsHtml}</div>
+        </div>
+
+        <div class="section">
+          <div class="section-label">Input → Output Contract</div>
+          <div class="io-stack">
+            <div class="io-box">
+              <div class="io-box-head">Inputs</div>
+              <pre class="io-pre">${fmtIO(spec.inputs)}</pre>
+            </div>
+            <div class="io-box">
+              <div class="io-box-head">Outputs</div>
+              <pre class="io-pre">${fmtIO(spec.outputs)}</pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-label">All Work Done Inside (In Order)</div>
+          <ol class="does-list">${doesHtml}</ol>
+        </div>
+
+        <div class="section">
+          <div class="section-label">Side Effects</div>
+          <div class="callout">${fmt(spec.sideEffects)}</div>
+        </div>
+      `;
+
+      const copyBtn = document.getElementById("copyRefBtn");
+      copyBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(askRef);
+          copyBtn.textContent = "Copied!";
+          copyBtn.classList.add("copied");
+          setTimeout(() => {
+            copyBtn.textContent = "Copy Ask Ref";
+            copyBtn.classList.remove("copied");
+          }, 1600);
+        } catch {
+          window.prompt("Copy reference:", askRef);
+        }
+      });
+
+      inspectorEl.querySelectorAll("[data-jump]").forEach((el) => {
+        el.addEventListener("click", () => {
+          jumpToNodeId(el.getAttribute("data-jump"));
+        });
+      });
+    }
+
+    function renderTabsAndOverview() {
+      const activeRoot = getActiveRoot();
+
+      rootTabsEl.innerHTML = ROOTS.map((root) => `
+        <button type="button" class="tab-btn ${root.key === activeRoot.key ? "active" : ""}" data-root-key="${root.key}">
+          <span>${escapeHtml(root.label)}</span>
+          <span class="tab-tag">${escapeHtml(root.tag)}</span>
+        </button>
+      `).join("");
+
+      rootTabsEl.querySelectorAll("[data-root-key]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const nextKey = btn.getAttribute("data-root-key");
+          if (nextKey === state.activeRootKey) {
+            return;
+          }
+          const nextRoot = ROOTS.find((r) => r.key === nextKey);
+          if (!nextRoot) {
+            return;
+          }
+          state.activeRootKey = nextRoot.key;
+          state.expanded = new Set(nextRoot.defaultOpen);
+          state.selectedPath = nextRoot.rootId;
+          render(true);
+        });
+      });
+
+      overviewStripEl.classList.toggle("hidden", !state.showOverview);
+      toggleOverviewBtn.textContent = state.showOverview ? "Hide Overview" : "Show Overview";
+      overviewGoalTextEl.textContent = activeRoot.goal;
+      overviewStepsEl.innerHTML = activeRoot.steps
+        .map((step, i) => `
+          <span class="step-chip"><span class="step-num">${i + 1}</span><span>${escapeHtml(step)}</span></span>
+          ${i < activeRoot.steps.length - 1 ? '<span class="step-arrow">→</span>' : ""}
+        `)
+        .join("");
+    }
+
+    function render(shouldFit = false) {
+      renderTabsAndOverview();
+      renderTree(shouldFit);
+      renderInspector();
+    }
+
+    function expandAllCurrent() {
+      const root = getActiveRoot();
+      const allPaths = new Set();
+
+      function walk(id, path) {
+        const spec = NODES[id];
+        if (!spec || spec.children.length === 0) {
+          return;
+        }
+        allPaths.add(path);
+        for (const ch of spec.children) {
+          walk(ch.id, `${path}>${ch.id}`);
+        }
+      }
+
+      walk(root.rootId, root.rootId);
+      state.expanded = allPaths;
+      render(true);
+    }
+
+    function collapseAllCurrent() {
+      const root = getActiveRoot();
+      state.expanded = new Set();
+      state.selectedPath = root.rootId;
+      render(true);
+    }
+
+    // Pan & cursor-centered zoom
+    let dragging = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let dragOriginTx = 0;
+    let dragOriginTy = 0;
+
+    canvasPaneEl.addEventListener("mousedown", (event) => {
+      if (event.button !== 0) {
+        return;
+      }
+      if (event.target.closest(".toolbar, .legend, .node-group")) {
+        return;
+      }
+      dragging = true;
+      dragStartX = event.clientX;
+      dragStartY = event.clientY;
+      dragOriginTx = state.tx;
+      dragOriginTy = state.ty;
+      canvasPaneEl.classList.add("dragging");
+    });
+
+    window.addEventListener("mousemove", (event) => {
+      if (!dragging) {
+        return;
+      }
+      state.tx = dragOriginTx + (event.clientX - dragStartX);
+      state.ty = dragOriginTy + (event.clientY - dragStartY);
+      applyTransform();
+    });
+
+    window.addEventListener("mouseup", () => {
+      if (!dragging) {
+        return;
+      }
+      dragging = false;
+      canvasPaneEl.classList.remove("dragging");
+    });
+
+    function zoomAt(factor, clientX, clientY) {
+      const rect = canvasPaneEl.getBoundingClientRect();
+      const sx = clientX - rect.left;
+      const sy = clientY - rect.top;
+      const prevScale = state.scale;
+      const nextScale = Math.max(0.28, Math.min(2.2, prevScale * factor));
+      const ratio = nextScale / prevScale;
+
+      state.tx = sx - (sx - state.tx) * ratio;
+      state.ty = sy - (sy - state.ty) * ratio;
+      state.scale = nextScale;
+      applyTransform();
+    }
+
+    canvasPaneEl.addEventListener("wheel", (event) => {
+      event.preventDefault();
+      const factor = event.deltaY < 0 ? 1.1 : 1 / 1.1;
+      zoomAt(factor, event.clientX, event.clientY);
+    }, { passive: false });
+
+    document.getElementById("zoomInBtn").addEventListener("click", () => {
+      const rect = canvasPaneEl.getBoundingClientRect();
+      zoomAt(1.18, rect.left + rect.width / 2, rect.top + rect.height / 2);
+    });
+
+    document.getElementById("zoomOutBtn").addEventListener("click", () => {
+      const rect = canvasPaneEl.getBoundingClientRect();
+      zoomAt(1 / 1.18, rect.left + rect.width / 2, rect.top + rect.height / 2);
+    });
+
+    document.getElementById("fitViewBtn").addEventListener("click", fitToView);
+    document.getElementById("expandAllBtn").addEventListener("click", expandAllCurrent);
+    document.getElementById("collapseAllBtn").addEventListener("click", collapseAllCurrent);
+
+    toggleOverviewBtn.addEventListener("click", () => {
+      state.showOverview = !state.showOverview;
+      render(false);
+    });
+
+    toggleThemeBtn.addEventListener("click", () => {
+      state.lightMode = !state.lightMode;
+      document.body.classList.toggle("light", state.lightMode);
+      toggleThemeBtn.textContent = state.lightMode ? "Dark Mode" : "Light Mode";
+    });
+
+    render(true);
+  </script>
+</body>
+</html>
